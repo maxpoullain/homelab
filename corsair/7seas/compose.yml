@@ -227,6 +227,39 @@ services:
       # Service definition
       - "traefik.http.services.movies.loadbalancer.server.port=7878"
 
+  profilarr:
+    container_name: profilarr
+    image: ghcr.io/dictionarry-hub/profilarr:latest
+    restart: unless-stopped
+    cpus: 1
+    mem_limit: 512m
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - traefik
+      - 7seas
+    depends_on:
+      parser:
+        condition: service_healthy
+    volumes:
+      - "./profilarr:/config"
+    environment:
+      - PUID=3000
+      - PGID=3002
+      - TZ=Europe/Paris
+      - AUTH=off
+      - ORIGIN=https://profilarr.corsair.tf
+      - PARSER_HOST=parser
+      - PARSER_PORT=5000
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+      - "traefik.http.routers.profilarr.entrypoints=https"
+      - "traefik.http.routers.profilarr.rule=Host(`profilarr.corsair.tf`)"
+      - "traefik.http.routers.profilarr.middlewares=security-private@file,auth@docker"
+      - "traefik.http.routers.profilarr.service=profilarr"
+      - "traefik.http.services.profilarr.loadbalancer.server.port=6868"
+
   seerr:
     image: ghcr.io/seerr-team/seerr:latest
     init: true

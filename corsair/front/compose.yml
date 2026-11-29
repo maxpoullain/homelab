@@ -33,11 +33,12 @@ services:
     ports:
       - 0.0.0.0:80:80
       - 0.0.0.0:443:443
-    networks:
-      - traefik
-      - socket
     env_file:
       - traefik.env
+    networks:
+      traefik:
+        ipv4_address: 172.18.0.250 # static: tinyauth trusts this address (TINYAUTH_AUTH_TRUSTEDPROXIES)
+      socket:
     volumes:
       - ./traefik:/etc/traefik/
     labels:
@@ -86,6 +87,7 @@ services:
     environment:
       - TINYAUTH_UI_BACKGROUNDIMAGE=/resources/background.jpg
       - TINYAUTH_AUTH_SESSIONEXPIRY=172800
+      - TINYAUTH_AUTH_TRUSTEDPROXIES=172.18.0.250
       - DOCKER_HOST=tcp://docker-socket-ro:2375
     volumes:
       - ./tinyauth:/data
@@ -106,6 +108,8 @@ services:
       - tinyauth.apps.seedbox.users.allow=max
       - tinyauth.apps.prowlarr.config.domain=prowlarr.corsair.tf
       - tinyauth.apps.prowlarr.users.allow=max
+      - tinyauth.apps.profilarr.config.domain=profilarr.corsair.tf
+      - tinyauth.apps.profilarr.users.allow=max
       - tinyauth.apps.shows.config.domain=shows.corsair.tf
       - tinyauth.apps.shows.users.allow=max
       - tinyauth.apps.movies.config.domain=movies.corsair.tf
