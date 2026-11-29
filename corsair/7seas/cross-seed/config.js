@@ -31,6 +31,8 @@ module.exports = {
         `http://prowlarr:9696/${process.env.PROWLARR_C411_ID}/api?apikey=${process.env.PROWLARR_API_KEY}`,
         `http://prowlarr:9696/${process.env.PROWLARR_TR4KER_ID}/api?apikey=${process.env.PROWLARR_API_KEY}`,
         `http://prowlarr:9696/${process.env.PROWLARR_V3X_ID}/api?apikey=${process.env.PROWLARR_API_KEY}`,
+        `http://prowlarr:9696/${process.env.PROWLARR_YGGREBORN_ID}/api?apikey=${process.env.PROWLARR_API_KEY}`,
+        `http://prowlarr:9696/${process.env.PROWLARR_G3MINI_ID}/api?apikey=${process.env.PROWLARR_API_KEY}`,
     ],
     /**
      * URL(s) to your Sonarr instance(s). For benefits and usage, please read:

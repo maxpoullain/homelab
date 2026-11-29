@@ -238,9 +238,6 @@ services:
     networks:
       - traefik
       - 7seas
-    depends_on:
-      parser:
-        condition: service_healthy
     volumes:
       - "./profilarr:/config"
     environment:
