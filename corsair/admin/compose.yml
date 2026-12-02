@@ -1,6 +1,6 @@
 services:
   arcane:
-    image: ghcr.io/getarcaneapp/arcane:latest
+    image: ghcr.io/getarcaneapp/manager:v3
     container_name: arcane
     depends_on:
       - socket-proxy
@@ -15,14 +15,14 @@ services:
     env_file:
       - arcane.env
     environment:
-      - APP_URL=https://docker.corsair.tf
+      - ARCANE_APP_URL=https://docker.corsair.tf
       - PUID=3000
       - PGID=3002
       - TZ=Europe/Paris
       - DOCKER_HOST=tcp://socket-proxy:2375
-      - PROJECTS_DIRECTORY=/mnt/fast/apps/homelab/corsair
-      - GPU_MONITORING_ENABLED=true
-      - GPU_TYPE=intel
+      - ARCANE_PROJECTS_DIRECTORY=/mnt/fast/apps/homelab/corsair
+      - ARCANE_GPU_MONITORING_ENABLED=true
+      - ARCANE_GPU_TYPE=intel
     networks:
       - traefik
       - admin
@@ -48,6 +48,7 @@ services:
       - EVENTS=1
       - POST=1
       - DELETE=1
+      - DISTRIBUTION=1
       # Required for dashboard host info and disk usage
       - INFO=1
       - SYSTEM=1
