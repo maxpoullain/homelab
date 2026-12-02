@@ -1,21 +1,20 @@
 services:
   arcane-agent:
-    image: ghcr.io/getarcaneapp/arcane-headless:latest
+    image: ghcr.io/getarcaneapp/agent:v3
     container_name: arcane-agent
     restart: unless-stopped
-    ports:
-      - "3553:3553"
     volumes:
       - ./arcane:/app/data
       - /home/max/homelab/matey:/home/max/homelab/matey:ro
     env_file:
       - arcane.env
     environment:
-      - AGENT_MODE=true
-      - MANAGER_API_URL=https://docker.corsair.tf
+      - ARCANE_AGENT=true
+      - ARCANE_AGENT_TRANSPORT=websocket
+      - ARCANE_MANAGER_API_URL=https://docker.corsair.tf
       - TZ=Europe/Paris
       - DOCKER_HOST=tcp://socket-proxy:2375
-      - PROJECTS_DIRECTORY=/home/max/homelab/matey
+      - ARCANE_PROJECTS_DIRECTORY=/home/max/homelab/matey
     networks:
       - admin
 
@@ -32,6 +31,7 @@ services:
       - EVENTS=1
       - POST=1
       - DELETE=1
+      - DISTRIBUTION=1
       # Required for dashboard host info and disk usage
       - INFO=1
       - SYSTEM=1
