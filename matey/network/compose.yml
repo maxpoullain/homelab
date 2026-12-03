@@ -1,9 +1,6 @@
 services:
   tailscale:
     image: tailscale/tailscale:v1.104.7
-    labels:
-      - "com.getarcaneapp.arcane.updater=false"
-      - "com.getarcaneapp.arcane.updater.strategy=auto"
     container_name: tailscale
     hostname: matey # This will be your device name in Tailscale
     restart: unless-stopped
@@ -22,13 +19,13 @@ services:
       - TS_ACCEPT_DNS=true
     env_file:
       - .env
+    labels:
+      - "com.getarcaneapp.arcane.updater=false"
+      - "com.getarcaneapp.arcane.updater.strategy=auto"
 
   adguard:
     container_name: adguard
     image: adguard/adguardhome:v1.0.0
-    labels:
-      - "com.getarcaneapp.arcane.updater=false"
-      - "com.getarcaneapp.arcane.updater.strategy=auto"
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -43,3 +40,6 @@ services:
       - TZ=Europe/Paris
       - PUID=1001
       - PGID=1001
+    labels:
+      - "com.getarcaneapp.arcane.updater=false"
+      - "com.getarcaneapp.arcane.updater.strategy=auto"

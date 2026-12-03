@@ -13,7 +13,7 @@ services:
       - ARCANE_AGENT_TRANSPORT=websocket
       - ARCANE_MANAGER_API_URL=https://docker.corsair.tf
       - TZ=Europe/Paris
-      - DOCKER_HOST=socket-proxy-admin-proxy:2375
+      - DOCKER_HOST=tcp://socket-proxy-admin:2375
       - ARCANE_PROJECTS_DIRECTORY=/home/max/homelab/matey
     networks:
       - admin
