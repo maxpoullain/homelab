@@ -1,6 +1,6 @@
 services:
   tailscale:
-    image: tailscale/tailscale:latest
+    image: tailscale/tailscale:v1.104.7
     container_name: tailscale
     hostname: corsair # This will be your device name in Tailscale
     restart: unless-stopped
@@ -22,10 +22,13 @@ services:
       # - TS_ROUTES=192.168.1.0/24
     env_file:
       - tailscale.env
+    labels:
+      - "com.getarcaneapp.arcane.updater=false"
+      - "com.getarcaneapp.arcane.updater.strategy=auto"
 
   adguard:
     container_name: adguard
-    image: adguard/adguardhome:latest
+    image: adguard/adguardhome:v1.0.0
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -54,9 +57,12 @@ services:
       - "traefik.http.routers.adguard2.middlewares=security-private@file"
       - "traefik.http.routers.adguard2.service=adguard2"
       - "traefik.http.services.adguard2.loadbalancer.server.url=http://192.168.1.9:3000"
+      # ARCANE
+      - "com.getarcaneapp.arcane.updater=false"
+      - "com.getarcaneapp.arcane.updater.strategy=auto"
 
   adguard-sync:
-    image: ghcr.io/bakito/adguardhome-sync:latest
+    image: ghcr.io/bakito/adguardhome-sync:v0.10.2
     container_name: adguard-sync
     restart: unless-stopped
     security_opt:
@@ -83,6 +89,8 @@ services:
       - "traefik.http.routers.adguardsync.service=adguardsync"
       - "traefik.http.services.adguardsync.loadbalancer.server.port=8080"
       - "traefik.docker.network=traefik"
+      - "com.getarcaneapp.arcane.updater=false"
+      - "com.getarcaneapp.arcane.updater.strategy=auto"
 
 networks:
   traefik:

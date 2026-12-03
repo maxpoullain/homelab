@@ -30,6 +30,7 @@ services:
       - VPN_PORT_FORWARDING_UP_COMMAND=/bin/sh -c '/gluetun/post-up.sh {{PORT}}'
     labels:
       - "com.getarcaneapp.arcane.updater=false"
+      - "com.getarcaneapp.arcane.updater.strategy=auto"
 
   transmission:
     container_name: transmission
@@ -58,10 +59,13 @@ services:
       - PUID=3000
       - PGID=3002
       - TZ=Europe/Paris
+    labels:
+      - "com.getarcaneapp.arcane.updater=false"
+      - "com.getarcaneapp.arcane.updater.strategy=auto"
 
   flood:
     container_name: flood
-    image: jesec/flood:4.16.4
+    image: jesec/flood:latest
     restart: unless-stopped
     user: "3000:3002"
     cpus: 0.5
@@ -89,7 +93,6 @@ services:
       - "traefik.http.routers.seedbox.middlewares=security-private@file,auth@docker"
       - "traefik.http.routers.seedbox.service=seedbox"
       - "traefik.http.services.seedbox.loadbalancer.server.port=3000"
-      - "com.getarcaneapp.arcane.updater=false"
 
   flaresolverr:
     container_name: flaresolverr
@@ -310,8 +313,6 @@ services:
       - "./cross-seed:/config"
       - "/mnt/fast/downloads/seedbox:/downloads"
       - "/mnt/tank/media/downloads:/tank/downloads"
-    labels:
-      - "com.getarcaneapp.arcane.updater=false"
 
 networks:
   traefik:

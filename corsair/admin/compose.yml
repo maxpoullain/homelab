@@ -1,9 +1,9 @@
 services:
   arcane:
-    image: ghcr.io/getarcaneapp/manager:v3
+    image: ghcr.io/getarcaneapp/manager:v3.2.1
     container_name: arcane
     depends_on:
-      - socket-proxy
+      - socket-proxy-admin
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -19,7 +19,7 @@ services:
       - PUID=3000
       - PGID=3002
       - TZ=Europe/Paris
-      - DOCKER_HOST=tcp://socket-proxy:2375
+      - DOCKER_HOST=tcp://socket-proxy-admin:2375
       - ARCANE_PROJECTS_DIRECTORY=/mnt/fast/apps/homelab/corsair
       - ARCANE_GPU_MONITORING_ENABLED=true
       - ARCANE_GPU_TYPE=intel
@@ -34,41 +34,11 @@ services:
       - "traefik.http.routers.arcane.service=arcane"
       - "traefik.http.services.arcane.loadbalancer.server.port=3552"
       - "traefik.docker.network=traefik"
-
-  socket-proxy:
-    image: lscr.io/linuxserver/socket-proxy:latest
-    container_name: socket-proxy
-    environment:
-      - CONTAINERS=1
-      - IMAGES=1
-      - PING=1
-      - VERSION=1
-      - NETWORKS=1
-      - VOLUMES=1
-      - EVENTS=1
-      - POST=1
-      - DELETE=1
-      - DISTRIBUTION=1
-      # Required for dashboard host info and disk usage
-      - INFO=1
-      - SYSTEM=1
-      # Required for container updates / vulnerability scanning
-      - ALLOW_START=1
-      - ALLOW_STOP=1
-      - ALLOW_RESTARTS=1
-      # Optional: enable for terminal access
-      - EXEC=1
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-    networks:
-      - admin
-    read_only: true
-    tmpfs:
-      - /run
-    restart: unless-stopped
+      - "com.getarcaneapp.arcane.updater=false"
+      - "com.getarcaneapp.arcane.updater.strategy=auto"
 
   beszel:
-    image: henrygd/beszel:latest
+    image: henrygd/beszel:0.21.2
     container_name: beszel
     restart: unless-stopped
     security_opt:
@@ -96,9 +66,12 @@ services:
       - "traefik.http.routers.beszel-api.priority=100"
       # Service definition
       - "traefik.http.services.beszel.loadbalancer.server.port=8090"
+      # Arcane
+      - "com.getarcaneapp.arcane.updater=false"
+      - "com.getarcaneapp.arcane.updater.strategy=auto"
 
   beszel-agent:
-    image: henrygd/beszel-agent-intel:latest
+    image: henrygd/beszel-agent-intel:0.21.2
     container_name: beszel-agent
     restart: unless-stopped
     security_opt:
@@ -135,6 +108,44 @@ services:
       SMART_DEVICES: "/dev/sda:sat,/dev/sdb:sat,/dev/sdc:sat,/dev/sdd:sat"
       PRIMARY_SENSOR: coretemp_package_id_0
       #LOG_LEVEL: debug
+    labels:
+      - "com.getarcaneapp.arcane.updater=false"
+      - "com.getarcaneapp.arcane.updater.strategy=auto"
+
+  socket-proxy-admin:
+    image: lscr.io/linuxserver/socket-proxy:3.4.9
+    container_name: socket-proxy-admin
+    restart: unless-stopped
+    environment:
+      - CONTAINERS=1
+      - IMAGES=1
+      - PING=1
+      - VERSION=1
+      - NETWORKS=1
+      - VOLUMES=1
+      - EVENTS=1
+      - POST=1
+      - DELETE=1
+      - DISTRIBUTION=1
+      # Required for dashboard host info and disk usage
+      - INFO=1
+      - SYSTEM=1
+      # Required for container updates / vulnerability scanning
+      - ALLOW_START=1
+      - ALLOW_STOP=1
+      - ALLOW_RESTARTS=1
+      # Optional: enable for terminal access
+      - EXEC=1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - admin
+    read_only: true
+    tmpfs:
+      - /run
+    labels:
+      - "com.getarcaneapp.arcane.updater=false"
+      - "com.getarcaneapp.arcane.updater.strategy=auto"
 
 networks:
   traefik:

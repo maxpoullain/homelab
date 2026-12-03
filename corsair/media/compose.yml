@@ -76,6 +76,8 @@ services:
       - "traefik.docker.network=traefik"
       - "crowdsec.enable=true"
       - "crowdsec.labels.type=immich"
+      - "com.getarcaneapp.arcane.updater=false"
+      - "com.getarcaneapp.arcane.updater.strategy=auto"
 
   immich-machine-learning:
     container_name: immich_machine_learning
@@ -95,6 +97,9 @@ services:
       - no-new-privileges:true
     networks:
       - immich
+    labels:
+      - "com.getarcaneapp.arcane.updater=false"
+      - "com.getarcaneapp.arcane.updater.strategy=auto"
 
   redis:
     container_name: immich_redis

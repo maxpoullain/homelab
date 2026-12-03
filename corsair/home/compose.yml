@@ -1,7 +1,7 @@
 services:
   homeassistant:
     container_name: ha
-    image: "ghcr.io/home-assistant/home-assistant:stable"
+    image: ghcr.io/home-assistant/home-assistant:2026.11.3
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -25,10 +25,12 @@ services:
       - "traefik.http.services.homeassistant.loadbalancer.server.url=http://192.168.1.8:8123"
       - "crowdsec.enable=true"
       - "crowdsec.labels.type=home-assistant"
+      - "com.getarcaneapp.arcane.updater=false"
+      - "com.getarcaneapp.arcane.updater.strategy=auto"
 
   mosquitto:
     container_name: mosquitto
-    image: eclipse-mosquitto:latest
+    image: eclipse-mosquitto:2
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -48,7 +50,7 @@ services:
 
   z2m:
     container_name: zigbee2mqtt
-    image: koenkk/zigbee2mqtt:latest
+    image: koenkk/zigbee2mqtt:2
     restart: unless-stopped
     user: 3000:3002
     security_opt:
@@ -77,6 +79,8 @@ services:
       - "traefik.http.routers.z2m.middlewares=security-private@file,auth@docker"
       - "traefik.http.routers.z2m.service=z2m"
       - "traefik.http.services.z2m.loadbalancer.server.port=8080"
+      - "com.getarcaneapp.arcane.updater=false"
+      - "com.getarcaneapp.arcane.updater.strategy=auto"
 
 networks:
   traefik:

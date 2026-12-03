@@ -1,32 +1,7 @@
 services:
-  # Read-only Docker API for Traefik / CrowdSec / tinyauth (instead of mounting docker.sock in each).
-  # Only GET endpoints for containers, events, info, networks. No POST/exec/delete.
-  docker-socket-ro:
-    image: lscr.io/linuxserver/socket-proxy:latest
-    container_name: docker-socket-ro
-    restart: unless-stopped
-    read_only: true
-    tmpfs:
-      - /run
-    security_opt:
-      - no-new-privileges:true
-    environment:
-      - CONTAINERS=1
-      - ALLOW_LOGS=1 # CrowdSec docker acquisition reads container logs
-      - EVENTS=1
-      - NETWORKS=1
-      - INFO=1
-      - PING=1
-      - VERSION=1
-      - POST=0
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-    networks:
-      - socket
-
   traefik:
     container_name: traefik
-    image: traefik:v3
+    image: traefik:v3.8.0
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -53,9 +28,11 @@ services:
       - traefik.http.routers.traefik-metrics.rule=(Host(`traefik.corsair.tf`) && Path(`/metrics`))
       - traefik.http.routers.traefik-metrics.middlewares=security-private@file,auth@docker
       - traefik.http.routers.traefik-metrics.service=prometheus@internal
+      - com.getarcaneapp.arcane.updater=false
+      - com.getarcaneapp.arcane.updater.strategy=auto
 
   crowdsec:
-    image: crowdsecurity/crowdsec:v1.8.2 # pinned; bump deliberately (hub items auto-update via COLLECTIONS)
+    image: crowdsecurity/crowdsec:v1.8.2
     container_name: crowdsec
     restart: unless-stopped
     security_opt:
@@ -72,9 +49,12 @@ services:
     networks:
       - traefik
       - socket
+    labels:
+      - com.getarcaneapp.arcane.updater=false
+      - com.getarcaneapp.arcane.updater.strategy=auto
 
   tinyauth:
-    image: ghcr.io/tinyauthapp/tinyauth:v5
+    image: ghcr.io/tinyauthapp/tinyauth:v5.2.0
     container_name: tinyauth
     restart: unless-stopped
     security_opt:
@@ -88,7 +68,7 @@ services:
       - TINYAUTH_UI_BACKGROUNDIMAGE=/resources/background.jpg
       - TINYAUTH_AUTH_SESSIONEXPIRY=172800
       - TINYAUTH_AUTH_TRUSTEDPROXIES=172.18.0.250
-      - DOCKER_HOST=tcp://docker-socket-ro:2375
+      - DOCKER_HOST=tcp://socket-proxy-front:2375
     volumes:
       - ./tinyauth:/data
     labels:
@@ -114,6 +94,37 @@ services:
       - tinyauth.apps.shows.users.allow=max
       - tinyauth.apps.movies.config.domain=movies.corsair.tf
       - tinyauth.apps.movies.users.allow=max
+      # ARCANE
+      - com.getarcaneapp.arcane.updater=false
+      - com.getarcaneapp.arcane.updater.strategy=auto
+
+  # Read-only Docker API for Traefik / CrowdSec / tinyauth (instead of mounting docker.sock in each).
+  # Only GET endpoints for containers, events, info, networks. No POST/exec/delete.
+  socket-proxy-front:
+    image: lscr.io/linuxserver/socket-proxy:3.4.9
+    container_name: socket-proxy-front
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /run
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - CONTAINERS=1
+      - ALLOW_LOGS=1 # CrowdSec docker acquisition reads container logs
+      - EVENTS=1
+      - NETWORKS=1
+      - INFO=1
+      - PING=1
+      - VERSION=1
+      - POST=0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - socket
+    labels:
+      - "com.getarcaneapp.arcane.updater=false"
+      - "com.getarcaneapp.arcane.updater.strategy=auto"
 
 networks:
   traefik:

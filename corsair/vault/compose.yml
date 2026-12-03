@@ -1,6 +1,6 @@
 services:
   vaultwarden:
-    image: vaultwarden/server:latest
+    image: vaultwarden/server:1.37.5
     container_name: vaultwarden
     restart: unless-stopped
     security_opt:
@@ -31,6 +31,8 @@ services:
       - "traefik.http.routers.vault-admin.service=vault"
       - "crowdsec.enable=true"
       - "crowdsec.labels.type=Vaultwarden"
+      - "com.getarcaneapp.arcane.updater=false"
+      - "com.getarcaneapp.arcane.updater.strategy=auto"
 
 networks:
   traefik:
