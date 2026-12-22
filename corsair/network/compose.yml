@@ -1,6 +1,6 @@
 services:
   tailscale:
-    image: tailscale/tailscale:v1.104.7
+    image: tailscale/tailscale:v1.106.6
     container_name: tailscale
     hostname: corsair # This will be your device name in Tailscale
     restart: unless-stopped
@@ -28,7 +28,7 @@ services:
 
   adguard:
     container_name: adguard
-    image: adguard/adguardhome:v1.0.0
+    image: adguard/adguardhome:v1.0.2
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -62,7 +62,7 @@ services:
       - "com.getarcaneapp.arcane.updater.strategy=auto"
 
   adguard-sync:
-    image: ghcr.io/bakito/adguardhome-sync:v0.10.2
+    image: ghcr.io/bakito/adguardhome-sync:v0.10.3
     container_name: adguard-sync
     restart: unless-stopped
     security_opt:
