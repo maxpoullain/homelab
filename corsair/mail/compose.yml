@@ -1,114 +1,98 @@
-# MailFlow — pre-built image install, behind Traefik (corsair homelab)
-#
-# TLS is terminated by Traefik; the frontend serves plain HTTP on :80 only
-# (NGINX_TLS=off in .env). Postgres data lives on the host at the same path
-# used by other services: /mnt/fast/dbs/homelab/mailflow
-#
-# To pin a specific version instead of latest, set MAILFLOW_VERSION in your .env:
-#   MAILFLOW_VERSION=1.0.0
+x-app: &app
+  image: ghcr.io/karatektus/pl_mail:latest
+  user: "3000:3000"
+  restart: unless-stopped
+  env_file: plmail.env
+  depends_on:
+    secrets-init:
+      condition: service_completed_successfully
+    database:
+      condition: service_healthy
+  networks:
+    - plmail
+  volumes:
+    - ./plmail/secrets:/app/var/secrets
+    - ./plmail/attachments:/app/var/attachments
+    - ./plmail/raw:/app/var/raw
+    - ./plmail/uploads:/app/var/uploads
 
 services:
+  secrets-init:
+    image: ghcr.io/karatektus/pl_mail:latest
+    container_name: plmail-secrets
+    user: "3000:3000"
+    restart: "no"
+    network_mode: none
+    entrypoint: ["generate-secrets"]
+    volumes:
+      - ./plmail/secrets:/app/var/secrets
 
-  # ── Frontend (nginx — serves React SPA + proxies API) ───────────────────────
-  # No host ports published; Traefik reaches it over the `traefik` network.
-  frontend:
-    image: ghcr.io/maathimself/mailflow-frontend:${MAILFLOW_VERSION:-latest}
-    container_name: mailflow-frontend
-    restart: unless-stopped
+  php:
+    <<: *app
+    container_name: plmail-php
     environment:
-      # off: HTTP on port 80 only, Traefik terminates TLS (#516).
-      NGINX_TLS: ${NGINX_TLS:-}
-    depends_on:
-      backend:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO/dev/null http://127.0.0.1:80/ || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 3
-      start_period: 20s
+      APP_CONTAINER_NAME: web
+      SERVER_NAME: ":80"
     networks:
-      - mailflow
+      - plmail
       - traefik
     labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.mail.entrypoints=https"
-      - "traefik.http.routers.mail.rule=Host(`mail.corsair.tf`)"
-      - "traefik.http.routers.mail.middlewares=security-private-soft@file"
-      - "traefik.http.routers.mail.service=mail"
-      - "traefik.http.services.mail.loadbalancer.server.port=80"
-      - "traefik.docker.network=traefik"
+      - traefik.enable=true
+      - traefik.http.routers.plmail.entrypoints=https
+      - traefik.http.routers.plmail.rule=Host(`mail.corsair.tf`)
+      - traefik.http.routers.plmail.middlewares=security-private-soft@file
+      - traefik.http.routers.plmail.service=plmail
+      - traefik.http.services.plmail.loadbalancer.server.port=80
+      # Public path for Google's Pub/Sub push only. The longer rule with
+      # priority 100 wins over `plmail` for this exact path, so everything else
+      # still goes through security-private-soft.
+      - traefik.http.routers.plmail-push.entrypoints=https
+      - traefik.http.routers.plmail-push.rule=Host(`mail.corsair.tf`) && Path(`/gmail/push`)
+      - traefik.http.routers.plmail-push.priority=100
+      - traefik.http.routers.plmail-push.middlewares=security-push@file
+      - traefik.http.routers.plmail-push.service=plmail
+      - traefik.docker.network=traefik
 
-  # ── Backend API ──────────────────────────────────────────────────────────────
-  backend:
-    image: ghcr.io/maathimself/mailflow-backend:${MAILFLOW_VERSION:-latest}
-    container_name: mailflow-backend
-    restart: unless-stopped
-    # Room for a send in flight to finish on a restart (the backend waits up to 25 s).
+  worker:
+    <<: *app
+    container_name: plmail-worker
+    command: php bin/console app:work
+    init: true
     stop_grace_period: 30s
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/api/health || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 3
-      start_period: 30s
     environment:
-      NODE_ENV: production
-      PORT: 3000
-      SESSION_SECRET: ${SESSION_SECRET}
-      APP_URL: ${APP_URL:-}
-      FRONTEND_URL: ${APP_URL:-}
-      DB_HOST: ${DB_HOST:-postgres}
-      DB_PORT: ${DB_PORT:-5432}
-      DB_NAME: ${DB_NAME:-mailflow}
-      DB_USER: ${DB_USER:-mailflow}
-      DB_PASSWORD: ${DB_PASSWORD}
-      REDIS_URL: redis://redis:6379
-      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
-      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
-      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
-      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
-      IMAP_MAX_PERSISTENT_PER_HOST: ${IMAP_MAX_PERSISTENT_PER_HOST:-}
-      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-}
-      # false stops offering MailFlow's built-in Microsoft app for personal accounts (#674).
-      MS_BUILTIN_APP: ${MS_BUILTIN_APP:-}
-      # Your own OAuth apps (#676). Values saved under Settings > Email providers take
-      # precedence, field by field; an empty value here counts as not set.
-      MS_CLIENT_ID: ${MS_CLIENT_ID:-}
-      MS_CLIENT_SECRET: ${MS_CLIENT_SECRET:-}
-      MS_TENANT_ID: ${MS_TENANT_ID:-}
-      MS_REDIRECT_URI: ${MS_REDIRECT_URI:-}
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
-      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
-    depends_on:
-      postgres:
-        condition: service_healthy
+      APP_CONTAINER_NAME: worker
     networks:
-      - mailflow
+      plmail:
+        aliases: [mercure]
+    healthcheck:
+      disable: true
 
-  # ── PostgreSQL ───────────────────────────────────────────────────────────────
-  postgres:
-    image: postgres:16-alpine
-    container_name: mailflow-postgres
+  database:
+    image: postgres:18-alpine
+    container_name: plmail-database
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${DB_NAME:-mailflow}
-      POSTGRES_USER: ${DB_USER:-mailflow}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: app
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD_FILE: /run/plmail/postgres_password
     volumes:
-      - /mnt/fast/dbs/homelab/mailflow:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U mailflow -d mailflow"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 20s
+      - /mnt/fast/dbs/homelab/plmail:/var/lib/postgresql
+      - ./plmail/secrets:/run/plmail:ro
     networks:
-      - mailflow
+      - plmail
+    depends_on:
+      secrets-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "pg_isready", "-d", "app", "-U", "app"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "pg_stat_statements.track=top"]
 
 networks:
-  mailflow:
+  plmail:
     external: true
   traefik:
     external: true

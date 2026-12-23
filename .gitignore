@@ -42,6 +42,7 @@
 **/home/mosquitto/*
 !**/home/mosquitto/config/
 **/home/zigbee2mqtt/
+**/mail/plmail/
 **/media/immich/
 **/media/jellyfin/
 **/misc/filebrowser/
