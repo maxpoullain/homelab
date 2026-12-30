@@ -1,6 +1,6 @@
 services:
   arcane-agent:
-    image: ghcr.io/getarcaneapp/agent:v3.4.0
+    image: ghcr.io/getarcaneapp/agent:v3.5.1
     container_name: arcane-agent
     restart: unless-stopped
     volumes:
@@ -46,7 +46,7 @@ services:
       - "com.getarcaneapp.arcane.updater.strategy=auto"
 
   socket-proxy-admin:
-    image: lscr.io/linuxserver/socket-proxy:3.4.9
+    image: lscr.io/linuxserver/socket-proxy:3.4.11
     container_name: socket-proxy-admin
     environment:
       - CONTAINERS=1
