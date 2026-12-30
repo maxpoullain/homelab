@@ -101,7 +101,7 @@ services:
   # Read-only Docker API for Traefik / CrowdSec / tinyauth (instead of mounting docker.sock in each).
   # Only GET endpoints for containers, events, info, networks. No POST/exec/delete.
   socket-proxy-front:
-    image: lscr.io/linuxserver/socket-proxy:3.4.9
+    image: lscr.io/linuxserver/socket-proxy:3.4.11
     container_name: socket-proxy-front
     restart: unless-stopped
     read_only: true

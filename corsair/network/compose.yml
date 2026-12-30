@@ -28,7 +28,7 @@ services:
 
   adguard:
     container_name: adguard
-    image: adguard/adguardhome:v1.0.2
+    image: adguard/adguardhome:v1.0.3
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -62,7 +62,7 @@ services:
       - "com.getarcaneapp.arcane.updater.strategy=auto"
 
   adguard-sync:
-    image: ghcr.io/bakito/adguardhome-sync:v0.10.3
+    image: ghcr.io/bakito/adguardhome-sync:v0.10.4
     container_name: adguard-sync
     restart: unless-stopped
     security_opt:

@@ -1,6 +1,6 @@
 services:
   arcane:
-    image: ghcr.io/getarcaneapp/manager:v3.4.0
+    image: ghcr.io/getarcaneapp/manager:v3.5.1
     container_name: arcane
     depends_on:
       - socket-proxy-admin
@@ -113,7 +113,7 @@ services:
       - "com.getarcaneapp.arcane.updater.strategy=auto"
 
   socket-proxy-admin:
-    image: lscr.io/linuxserver/socket-proxy:3.4.9
+    image: lscr.io/linuxserver/socket-proxy:3.4.11
     container_name: socket-proxy-admin
     restart: unless-stopped
     environment:
